@@ -17,9 +17,9 @@
 # This code is coming from repo: https://community.opengroup.org/osdu/platform/data-flow/ingestion/segy-to-vds-conversion
 # File: https://community.opengroup.org/osdu/platform/data-flow/ingestion/segy-to-vds-conversion/-/blob/master/openvds.py
 # Dependencies: 
-# osdu-api==0.28.0
-# osdu-airflow~=0.30.0
-# osdu-ingestion==0.28.0
+# osdu-api~=1.2.0
+# osdu-airflow~=0.30.6
+# osdu-ingestion~=0.30.0
 
 
 """DAG for transformation SEGY file stored Seismic Store to VDS files in Seismic Store.
@@ -62,6 +62,7 @@ from osdu_airflow.backward_compatibility import (
 from osdu_airflow.operators.process_manifest_r3 import \
     ProcessManifestOperatorR3
 from osdu_airflow.operators.update_status import UpdateStatusOperator
+from osdu_airflow.utils.auth_utils import sanitize_impersonation_user_id
 from osdu_api.clients.storage.record_client import RecordClient
 from osdu_api.clients.search.search_client import SearchClient
 from osdu_ingestion.libs.context import Context
@@ -106,7 +107,7 @@ def pre_conversion(params = None):
 
     payload_context = Context.populate(execution_context)
     token_refresher = AirflowTokenRefresher()
-    user_id = execution_context.get("userId")
+    user_id = sanitize_impersonation_user_id(execution_context.get("userId"))
 
     record_client = RecordClient(
         storage_url=Variable.get("core__service__storage__url", default_var=None),
@@ -173,7 +174,7 @@ def post_conversion(persistent_id, vds_url, params = None):
     file_record_id = execution_context['file_record_id']
 
     token_refresher = AirflowTokenRefresher()
-    user_id = execution_context.get("userId")
+    user_id = sanitize_impersonation_user_id(execution_context.get("userId"))
 
     record_client = RecordClient(
         storage_url=Variable.get("core__service__storage__url", default_var=None),
